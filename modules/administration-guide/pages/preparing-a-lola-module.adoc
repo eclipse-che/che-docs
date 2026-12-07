@@ -46,6 +46,8 @@ dev.getlola/
 +
 `--minimal` omits the example content, but it still writes `README.md` and `plugin.json`, and creates the empty component directories. You can also create the same files by hand. Do not pass a positional argument: `lola mod init my-module` creates a `my-module/` subdirectory instead.
 
+The command writes `[REPLACE: ...]` placeholders into `plugin.json` and every generated Markdown file. Replace each one, or delete the example file that you do not need: Lola copies the content verbatim and does not report a leftover placeholder as a warning.
+
 . Set the module name, version, and description in `plugin.json`. Lola takes the module name from the `name` field, so keep it equal to the repository directory name. Keep the `dev.getlola` extension so that Lola finds the commands, agents, and instructions:
 +
 [source,json]
@@ -94,7 +96,7 @@ $ lola mod add .
 $ lola install __<module-name>__ -a __<assistant>__ -s user
 ----
 +
-Check that the content is present in the destination of that assistant and that no warning names a skill or an agent.
+Check that the content is present in the destination of that assistant and that no warning names a skill or an agent. The module must contain no placeholder: `grep -rnF '[REPLACE' .` prints nothing.
 
 . Validate the module for the other assistants that your team uses. One module serves every assistant: run the command from the previous step once per assistant, or run it without `-a` to select the assistants interactively:
 +
@@ -111,7 +113,7 @@ $ lola install __<module-name>__ -s user
 * Gemini CLI has no agent definitions: Lola skips the files in `dev.getlola/agents/` for that assistant and converts commands to the TOML format.
 * {prod-short} installs the module for the assistants that the `LOLA_AGENTS` variable names, as a single name, a comma-separated list, or `all`. Check the module with the same list that your workspaces use. See xref:configuring-a-recommended-ai-agent-configuration.adoc[].
 
-. Commit and push the module. Create a tag for each release so that clusters can install a fixed version.
+. Commit and push the module. Create a tag for each release so that clusters can install a fixed version. After you push, a workspace that has already installed the module refreshes it at its next start; running workspaces keep the installed content until they restart.
 
 .Verification
 
