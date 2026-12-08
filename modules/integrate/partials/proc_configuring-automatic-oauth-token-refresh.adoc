@@ -107,7 +107,7 @@ The output should report `CHE_OAUTH_TOKEN__REFRESH_ENABLED=true` and the configu
 $ {orch-cli} get secrets \
     --namespace __<user_namespace>__ \
     -l app.kubernetes.io/part-of=che.eclipse.org,app.kubernetes.io/component=scm-personal-access-token \
-    -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.metadata.resourceVersion}{"\n"}{end}'
+    -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.metadata.resourceVersion}{"\n"}\{end}'
 ----
 +
 Keep the workspace running, and run the command again after the configured period has elapsed. Only running and starting workspaces are inspected, so the tokens are no longer refreshed after the workspace stops. The resource version of the `Secret` that holds the OAuth token changes every time the token is refreshed.
