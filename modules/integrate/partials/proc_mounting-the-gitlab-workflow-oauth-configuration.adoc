@@ -30,6 +30,11 @@ The GitLab Workflow extension reads the following environment variables:
 The configuration applies to a single GitLab instance: the one named by `GITLAB_WORKFLOW_INSTANCE_URL`. For other instances, the extension uses its own configured OAuth clients, and the browser-based flow is not available for them.
 ====
 
+[NOTE]
+====
+Each account stores the OAuth client ID of the application it was signed in with, and token refresh uses that client ID without going through the redirect proxy. Changing `GITLAB_WORKFLOW_OAUTH_CLIENT_ID` therefore affects only new sign-ins. When you replace the GitLab application, keep the previous application registered until users sign in again: deleting it earlier breaks token refresh for the accounts that were created with it.
+====
+
 .Prerequisites
 
 * Registering a GitLab application for the IDE redirect is completed, and the *Application ID* of the application is at hand.
