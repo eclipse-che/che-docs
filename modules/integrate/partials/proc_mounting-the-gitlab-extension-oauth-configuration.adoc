@@ -70,6 +70,11 @@ data:
 <4> Exposes each key of the ConfigMap as an environment variable in every container of a workspace.
 <5> The URL of the GitLab instance, for example `https://gitlab.com`.
 <6> The *Application ID* of the registered GitLab application.
++
+[WARNING]
+====
+Applying a ConfigMap labeled with `controller.devfile.io/mount-to-devworkspace: 'true'` restarts all running workspaces. To mount the ConfigMap only when a workspace starts, add the `controller.devfile.io/mount-on-start: 'true'` annotation to the `annotations` section of the ConfigMap. Running workspaces then pick up the ConfigMap after their next restart.
+====
 
 . Apply the ConfigMap:
 +
@@ -81,11 +86,6 @@ EOF
 ----
 
 . Verify in the output that the ConfigMap is created.
-
-[WARNING]
-====
-Applying a ConfigMap labeled with `controller.devfile.io/mount-to-devworkspace: 'true'` restarts all running workspaces. To mount the ConfigMap only when a workspace starts, add the `controller.devfile.io/mount-on-start: 'true'` annotation to the ConfigMap. Running workspaces then pick up the ConfigMap after their next restart.
-====
 
 .Verification
 
