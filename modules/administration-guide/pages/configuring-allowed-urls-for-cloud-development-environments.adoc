@@ -28,6 +28,11 @@ Allowed URLs play an important role in securing the initiation of Cloud Developm
 ----
 <1> The array of approved URLs for starting Cloud Development Environments (CDEs). CDEs can only be initiated from these URLs. Wildcards `\*` are supported in URLs. For example, `https://example.com/*` would allow CDEs to be initiated from any path within `example.com`.
 
+[NOTE]
+====
+The configured URLs are also omitted from the URL destination security check. This check protects the cluster by rejecting a user-supplied URL that points at an address the server must not reach, such as an internal or a link-local address, and it applies both to the URLs a devfile may refer to and to the hosts the user's credentials are sent to. Listing a URL here declares it a trusted destination, which is how a deployment grants access to a source that the check would otherwise reject, for example a self-hosted Git server on an internal address. The check still applies to every URL that is not listed.
+====
+
 .Additional resources
 
 * xref:using-the-cli-to-configure-the-checluster-custom-resource.adoc[]
