@@ -1,0 +1,96 @@
+:_content-type: CONCEPT
+:description: How {prod-short} secures workspace endpoints marked `secure: true` on {ocp} with OAuth by injecting an oauth-proxy sidecar into the workspace pod
+:keywords: administration guide, endpoints, secure, oauth, oauth-proxy, openshift
+:navtitle: Control access to workspace endpoints with OAuth
+:page-aliases:
+
+[id="control-access-to-workspace-endpoints-with-oauth"]
+= Control access to workspace endpoints with OAuth
+
+[role="_abstract"]
+On {ocp} with OAuth enabled, {prod-short} protects workspace endpoints marked `secure: true` in the devfile. To protect an endpoint, {prod-short} injects an `oauth-proxy` sidecar container into the workspace pod.
+The sidecar authenticates requests against the {ocp} OAuth server and forwards authorized traffic to the application. Only users who can access the workspace can reach the endpoint.
+
+[NOTE]
+====
+This feature is supported only on {ocp} with OAuth enabled. Workspace endpoints are not protected on {kubernetes} clusters or on {ocp} clusters without OAuth.
+====
+
+== Which endpoints are protected
+
+An endpoint is protected by the `oauth-proxy` sidecar when all of the following conditions are met:
+
+* The endpoint is marked as `secure: true` in the devfile.
+* The endpoint uses `exposure: public`.
+* The endpoint does not set the `urlRewriteSupported` attribute to `true`.
+  Endpoints served through the {prod-short} gateway are already authenticated and are not affected.
+* {prod-short} is running on {ocp} with OAuth enabled.
+  Endpoints are not protected on {kubernetes} clusters or on {ocp} clusters without OAuth.
+
+The following devfile snippet shows a protected endpoint:
+
+[source,yaml]
+----
+components:
+  - name: tools
+    container:
+      image: quay.io/devfile/universal-developer-image:latest
+      endpoints:
+        - name: my-app
+          targetPort: 8080
+          exposure: public
+          secure: true
+----
+
+== How the protection works
+
+When a workspace declares a protected endpoint, the {prod-short} Operator provisions the following resources for the workspace:
+
+* An `oauth-proxy` sidecar container in the workspace pod.
+  The sidecar listens on port `4180` and forwards authenticated requests to the application at `127.0.0.1` on the endpoint's `targetPort`.
+* A `ServiceAccount` named `oauth-proxy-<devworkspace-id>` in the workspace namespace, annotated with the OAuth redirect reference of each Route that exposes the endpoint.
+* A `kubernetes.io/service-account-token` Secret named `oauth-proxy-<devworkspace-id>-token`, mounted into the sidecar container.
+
+The sidecar authorizes requests by performing a `SelfSubjectAccessReview` for the `get` verb on `DevWorkspace` custom resources (`workspace.devfile.io`) in the workspace namespace.
+Only users who are allowed to read the `DevWorkspace` resource of the workspace are granted access to the endpoint.
+The workspace `Service` and `Route` are configured to target the sidecar port instead of the application port, so both external traffic and other in-cluster clients that reach the endpoint through the `Service` must authenticate.
+
+[NOTE]
+====
+Containers inside the workspace pod can still reach the application directly at `localhost:<targetPort>` without authentication.
+====
+
+== Overriding the sidecar listen port
+
+By default, the `oauth-proxy` sidecar listens on port `4180`.
+To use a different port, set the optional `oauthProxyPort` attribute on the endpoint:
+
+[source,yaml]
+----
+      endpoints:
+        - name: my-app
+          targetPort: 8080
+          exposure: public
+          secure: true
+          attributes:
+            oauthProxyPort: "4181"
+----
+
+== Disabling the feature
+
+The feature is enabled by default.
+To disable it, set the `CHE_OPERATOR_DISABLE_SECURE_ENDPOINTS` environment variable to `true` in the {prod-short} Operator `Subscription` object.
+
+
+== Customizing the oauth-proxy container
+
+You can customize the `oauth-proxy` sidecar container by using the `spec.devEnvironments.oAuthProxyContainer` field of the `CheCluster` custom resource. For example, you can set a different image, resource requirements, environment variables, or security context.
+The field accepts the same container properties as the `gatewayContainer` field.
+
+
+.Additional resources
+
+* xref:checluster-custom-resource-fields-reference.adoc[]
+* xref:configuring-networking.adoc[]
+* xref:discover:devworkspace-operator.adoc[]
+* xref:extend:configuring-editors-definitions.adoc[]
