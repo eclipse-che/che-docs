@@ -1,13 +1,14 @@
 :_content-type: PROCEDURE
-:description: You can enable a Gradle artifact repository in Gradle workspaces that run in a restricted environment.
+:description: Set up Gradle so that Gradle workspaces can download plugins and dependencies from your internal registry.
 :keywords: gradle, artifact-repository, artifact-repositories
-:navtitle: Enable Gradle artifact repositories
+:navtitle: Set up Gradle to use your internal registry
 :page-aliases: using-gradle-artifact-repositories.adoc
 
 [id="enabling-gradle-artifact-repositories"]
-= Enable Gradle artifact repositories
+= Set up Gradle to use your internal registry
 
-You can enable a Gradle artifact repository in Gradle workspaces that run in a restricted environment.
+[role="_abstract"]
+Set up Gradle so that Gradle workspaces can download plugins and dependencies from your internal registry.
 
 .Prerequisites
 
@@ -15,7 +16,7 @@ You can enable a Gradle artifact repository in Gradle workspaces that run in a r
 
 .Procedure
 
-. Apply the Secret for the TLS certificate:
+. Create a Secret to store the TLS certificate:
 +
 [source,yaml,subs="+quotes,+attributes,+macros"]
 ----
@@ -31,11 +32,14 @@ metadata:
     controller.devfile.io/watch-secret: 'true'
 data:
   tls.cer: >-
-    __<Base64_encoded_content_of_public_cert>__ <1>
+    __<Base64_encoded_content_of_public_cert>__
 ----
-<1> Base64 encoding with disabled line wrapping.
++
+where:
++
+`__<Base64_encoded_content_of_public_cert>__`:: The Base64-encoded content of your Gradle artifact repository's public TLS certificate, with line wrapping disabled.
 
-. Apply the ConfigMap for the TrustStore initialization script:
+. Create a ConfigMap for the TrustStore initialization script:
 +
 [source,yaml,subs="+quotes,+attributes,+macros"]
 ----
@@ -46,6 +50,7 @@ metadata:
   annotations:
     controller.devfile.io/mount-as: subpath
     controller.devfile.io/mount-path: /home/user/
+    controller.devfile.io/mount-access-mode: '0755'
   labels:
     controller.devfile.io/mount-to-devworkspace: 'true'
     controller.devfile.io/watch-configmap: 'true'
@@ -56,7 +61,7 @@ data:
     keytool -importcert -noprompt -file /home/user/certs/tls.cer -cacerts -storepass changeit
 ----
 
-. Apply the ConfigMap for the Gradle init script:
+. Create a ConfigMap for the Gradle init script:
 +
 [source,yaml,subs="+quotes,+attributes,+macros"]
 ----
@@ -85,9 +90,38 @@ data:
       }
     }
 ----
++
+where:
++
+`__<gradle_artifact_repository_route>__`:: The hostname and path of your internal Gradle artifact repository.
+
+. Apply the Secret and both ConfigMaps to your {orch-namespace}:
++
+[source,bash,subs="+quotes,+attributes"]
+----
+$ {orch-cli} apply -f tls-cer.yaml -n __<your_namespace>__
+$ {orch-cli} apply -f init-truststore.yaml -n __<your_namespace>__
+$ {orch-cli} apply -f init-gradle.yaml -n __<your_namespace>__
+----
 
 . Start a Gradle workspace.
 
 . Open a new terminal in the `tools` container.
 
 . Run `~/init-truststore.sh`.
+
+.Verification
+
+. In the workspace terminal, build a Gradle project to verify artifact resolution from the mirror:
++
+[source,bash]
+----
+$ gradle build
+----
+
+[role="_additional-resources"]
+.Additional resources
+
+* xref:enabling-maven-artifact-repositories.adoc[]
+* xref:enabling-npm-artifact-repositories.adoc[]
+* xref:enabling-python-artifact-repositories.adoc[]
