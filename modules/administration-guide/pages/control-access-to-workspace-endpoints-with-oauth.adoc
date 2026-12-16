@@ -1,15 +1,20 @@
 :_content-type: CONCEPT
 :description: How {prod-short} secures workspace endpoints marked `secure: true` on {ocp} with OAuth by injecting an oauth-proxy sidecar into the workspace pod
 :keywords: administration guide, endpoints, secure, oauth, oauth-proxy, openshift
-:navtitle: Securing workspace endpoints
+:navtitle: Control access to workspace endpoints with OAuth
 :page-aliases:
 
-[id="securing-workspace-endpoints"]
-= Securing workspace endpoints
+[id="control-access-to-workspace-endpoints-with-oauth"]
+= Control access to workspace endpoints with OAuth
 
 [role="_abstract"]
-On {ocp} with OAuth enabled, {prod-short} protects workspace endpoints that are marked as `secure: true` in the devfile by injecting an `oauth-proxy` sidecar container into the workspace pod.
-The sidecar authenticates incoming requests against the {ocp} OAuth server and forwards authenticated traffic to the application, so that the endpoint is reachable only by authenticated users who are authorized to access the workspace.
+On {ocp} with OAuth enabled, {prod-short} protects workspace endpoints marked `secure: true` in the devfile. To protect an endpoint, {prod-short} injects an `oauth-proxy` sidecar container into the workspace pod.
+The sidecar authenticates requests against the {ocp} OAuth server and forwards authorized traffic to the application. Only users who can access the workspace can reach the endpoint.
+
+[NOTE]
+====
+This feature is supported only on {ocp} with OAuth enabled. Workspace endpoints are not protected on {kubernetes} clusters or on {ocp} clusters without OAuth.
+====
 
 == Which endpoints are protected
 
@@ -46,7 +51,7 @@ When a workspace declares a protected endpoint, the {prod-short} Operator provis
 * A `ServiceAccount` named `oauth-proxy-<devworkspace-id>` in the workspace namespace, annotated with the OAuth redirect reference of each Route that exposes the endpoint.
 * A `kubernetes.io/service-account-token` Secret named `oauth-proxy-<devworkspace-id>-token`, mounted into the sidecar container.
 
-The sidecar authorizes requests by performing a SelfSubjectAccessReview (SSAR) check for the `get` verb on `DevWorkspace` custom resources (`workspace.devfile.io`) in the workspace namespace.
+The sidecar authorizes requests by performing a `SelfSubjectAccessReview` for the `get` verb on `DevWorkspace` custom resources (`workspace.devfile.io`) in the workspace namespace.
 Only users who are allowed to read the `DevWorkspace` resource of the workspace are granted access to the endpoint.
 The workspace `Service` and `Route` are configured to target the sidecar port instead of the application port, so both external traffic and other in-cluster clients that reach the endpoint through the `Service` must authenticate.
 
@@ -71,10 +76,6 @@ To use a different port, set the optional `oauthProxyPort` attribute on the endp
             oauthProxyPort: "4181"
 ----
 
-== Behavior change on upgrade
-
-Starting with the {prod-short} Operator release that introduces this feature, upgrading the Operator restarts all running DevWorkspaces so that endpoints marked as `secure: true` become protected by the `oauth-proxy` sidecar.
-
 == Disabling the feature
 
 The feature is enabled by default.
@@ -83,7 +84,7 @@ To disable it, set the `CHE_OPERATOR_DISABLE_SECURE_ENDPOINTS` environment varia
 
 == Customizing the oauth-proxy container
 
-You can customize the `oauth-proxy` sidecar container, for example to set a different image, resource requirements, environment variables, or security context, by using the `spec.devEnvironments.oAuthProxyContainer` field of the `CheCluster` custom resource.
+You can customize the `oauth-proxy` sidecar container by using the `spec.devEnvironments.oAuthProxyContainer` field of the `CheCluster` custom resource. For example, you can set a different image, resource requirements, environment variables, or security context.
 The field accepts the same container properties as the `gatewayContainer` field.
 
 
