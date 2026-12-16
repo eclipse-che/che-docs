@@ -32,7 +32,7 @@ The configuration applies to a single GitLab instance: the one named by `GITLAB_
 
 [NOTE]
 ====
-Each account stores the OAuth client ID of the application it was signed in with, and token refresh uses that client ID without going through the redirect proxy. Changing `GITLAB_WORKFLOW_OAUTH_CLIENT_ID` therefore affects only new sign-ins. When you replace the GitLab application, keep the previous application registered until users sign in again: deleting it earlier breaks token refresh for the accounts that were created with it.
+Each account stores the OAuth client ID of the application used during sign-in. Token refreshes use that stored client ID directly, bypassing the redirect proxy. Therefore, changing `GITLAB_WORKFLOW_OAUTH_CLIENT_ID` affects only new sign-ins. When you replace the GitLab application, keep the previous application registered until all users have signed in again. Deleting the previous application earlier breaks token refreshes for accounts created with that ID.
 ====
 
 .Prerequisites
