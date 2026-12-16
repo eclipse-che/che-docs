@@ -1,0 +1,42 @@
+:_content-type: PROCEDURE
+:description: Registering a GitLab application for the IDE redirect
+:keywords: gitlab, oauth, application, ide-redirect, redirect-uri
+:navtitle: Registering a GitLab application for the IDE redirect
+// :page-aliases:
+
+[id="registering-the-gitlab-application-for-the-ide-redirect"]
+= Registering a GitLab application for the IDE redirect
+
+Register a GitLab application that the GitLab extension uses to sign in to GitLab from workspaces.
+
+.Prerequisites
+
+* You are logged in to the GitLab instance as a user who can add applications. See link:https://docs.gitlab.com/integration/oauth_provider/#create-a-user-owned-application[GitLab Docs: Create a user-owned application].
+
+.Procedure
+
+. Click your avatar and go to menu:Edit profile[Access, Applications].
+
+. Click *Add new application*.
+
+. Enter a name for the application, for example *{prod-short} IDE*.
+
+. Enter `pass:c,a,q[{prod-url}]/api/oauth/ide-redirect` as the *Redirect URI*.
+
+. Clear the *Confidential* checkbox, which is selected by default. The GitLab extension is a public client that runs on the user side and cannot keep a client secret.
+
+. Under *Scopes*, check the `api` checkbox.
+
+. Click *Save application*.
+
+. Copy and save the *Application ID* of the new application for use when mounting the GitLab extension OAuth configuration.
+
+[NOTE]
+====
+This procedure registers a user-owned application. Group-owned and instance-wide applications work the same way and can be a better fit when you configure {prod-short} for an organization. See link:https://docs.gitlab.com/integration/oauth_provider/[GitLab Docs: OAuth applications].
+====
+
+[NOTE]
+====
+This application is separate from the GitLab authorized application that xref:configuring-oauth-2-for-gitlab.adoc[Connect GitLab with OAuth] uses for Git operations. Do not reuse that application here: it is confidential, while the GitLab extension requires a non-confidential application. Both applications can be registered for the same GitLab instance.
+====
