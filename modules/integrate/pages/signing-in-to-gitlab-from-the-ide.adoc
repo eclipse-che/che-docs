@@ -12,7 +12,7 @@ Users can sign in to GitLab with OAuth directly from the GitLab extension that r
 [id="how-gitlab-oauth-sign-in-works-in-a-workspace"]
 == How GitLab OAuth sign-in works in a workspace
 
-IDE extensions sign in to GitLab with an OAuth authorization-code flow. In desktop Visual Studio Code, GitLab returns the authorization code to the editor through the `vscode://` URI scheme. In {prod-short}, the editor runs in a browser: the `vscode://` scheme cannot receive the redirect, and every workspace has a different URL that cannot be registered in advance as the redirect URI of an OAuth application.
+IDE extensions sign in to GitLab with an OAuth authorization-code flow. In the desktop version of Visual Studio Code, GitLab returns the authorization code to the editor through the `vscode://` URI scheme. In {prod-short}, the editor runs in a browser: the `vscode://` scheme cannot receive the redirect, and every workspace has a different URL that cannot be registered in advance as the redirect URI of an OAuth application.
 
 {prod-short} provides a stable redirect endpoint for this case: `pass:c,a,q[{prod-url}]/api/oauth/ide-redirect`. You register this endpoint as the *Redirect URI* of a GitLab application and configure the GitLab extension in workspaces to use that application. During sign-in, the extension puts the callback URL of the workspace, together with an anti-CSRF token, into the OAuth `state` parameter. When GitLab redirects to the endpoint with the authorization code, {prod-short} forwards the code to the workspace that started the sign-in. The extension then exchanges the code for a token.
 
@@ -20,8 +20,8 @@ IDE extensions sign in to GitLab with an OAuth authorization-code flow. In deskt
 ====
 The callback URL is passed in the `state` parameter. It is chosen by whoever builds the authorization URL, so it is not trusted. {prod-short} forwards the authorization code only when both of the following conditions are met:
 
-* the request comes from a user who is signed in to {prod-short}
-* the callback URL is located under the main URL of one of the workspaces of that user
+* The request comes from a user who is signed in to {prod-short}.
+* The callback URL falls under the main URL of one of that user's workspaces.
 
 Because of these checks, a user cannot intercept another user's authorization code by sending them an authorization URL that points to their own workspace.
 ====
