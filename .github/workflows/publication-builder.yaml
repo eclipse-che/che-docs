@@ -69,10 +69,11 @@ jobs:
 
       - name: Trigger website publication
         if: success()
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.CHE_BOT_GITHUB_TOKEN }}
         run: |
-          curl -X POST \
+          curl -X POST --max-time 30 \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
             https://api.github.com/repos/eclipse-che/che-website-publish/dispatches \
