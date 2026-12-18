@@ -1,7 +1,7 @@
 :page-aliases: administration-guide:editor-configurations-for-microsoft-visual-studio-code.adoc
 :_content-type: PROCEDURE
 :description: Applying editor configurations
-:keywords: settings, extensions, configurations
+:keywords: settings, extensions, configurations, keybindings
 :navtitle: Apply IDE settings to all workspaces
 // :page-aliases:
 
@@ -20,6 +20,7 @@ The following sections are currently supported:
 * product.json
 * configurations.json
 * policy.json
+* keybindings.json
 
 The *settings.json* section contains various settings with which you can customize different parts of the Code - OSS editor. +
 The *extensions.json* section contains recommended extensions that are installed when a workspace is started. +
@@ -32,6 +33,32 @@ The `extensions.install-from-vsix-enabled` property disables only the UI action.
 
 
 The *policy.json* section allows to control over Code - OSS extension installation using the AllowedExtensions policy, as well as the ability to fully block extension installation. See xref:manage-extension-installation.adoc[].
+
+The *keybindings.json* section contains default keyboard shortcuts for the Code - OSS editor, in the format of the editor's *keybindings.json* file: an entry binds a `key` combination to a `command` ID, and an entry whose `command` starts with `-` removes an existing keybinding. +
+A removal entry can omit `key` to remove all keybindings of the command. See link:https://code.visualstudio.com/docs/getstarted/keybindings[Keybindings in Visual Studio Code] for the syntax. +
+On every workspace start, the entries from the ConfigMap are merged into the user's keybindings file as default keybindings. The injected entries are marked with `"_source": "configmap"` and are replaced with the current ConfigMap content on each start, while the user's own keybindings, comments, and formatting are preserved. +
+The user's own keybindings, existing or added later, take precedence over the ConfigMap ones: to change an injected keybinding, the user adds their own keybinding for the same command or key, because editing or removing the injected entry itself has no lasting effect and the entry is restored from the ConfigMap on the next start. +
+If the section is removed from the ConfigMap, the injected entries are removed on the next start.
+
+[NOTE]
+====
+Unlike the other sections, which are read through the {kubernetes} API, the *keybindings.json* section is read from the ConfigMap mounted into the workspace at `/checode-config`, the same mount as *policy.json*.
+
+Make sure the ConfigMap defines the following annotations:
+
+[source,yaml]
+----
+metadata:
+  annotations:
+    controller.devfile.io/mount-as: subpath
+    controller.devfile.io/mount-path: /checode-config
+    controller.devfile.io/read-only: 'true'
+----
+
+If the ConfigMap is added to the user's {orch-namespace}, also add the `controller.devfile.io/mount-to-devworkspace: 'true'` and `controller.devfile.io/watch-configmap: 'true'` labels, so that the ConfigMap is mounted into the workspace.
+
+If `keybindings.json` is present in the ConfigMap but is not mounted into the workspace, the keybindings are not applied, and the workspace container log shows a warning naming the required annotations.
+====
 
 .Procedure
 
@@ -47,6 +74,10 @@ metadata:
   labels:
      app.kubernetes.io/component: workspaces-config
      app.kubernetes.io/part-of: che.eclipse.org
+  annotations:
+    controller.devfile.io/mount-as: subpath
+    controller.devfile.io/mount-path: /checode-config
+    controller.devfile.io/read-only: 'true'
 data:
   extensions.json: |
     {
@@ -81,6 +112,16 @@ data:
     {
       "extensions.install-from-vsix-enabled": false
     }
+  keybindings.json: |
+    [
+      {
+        "key": "ctrl+shift+t",
+        "command": "workbench.action.terminal.new"
+      },
+      {
+        "command": "-workbench.action.files.newUntitledFile"
+      }
+    ]
 ----
 ====
 
@@ -111,3 +152,8 @@ TIP: Consider adding the ConfigMap to the {prod-namespace} namespace. By adding 
 * Open the Command Palette (use `F1`) to check that `Install from VSIX` command is not present in the list of commands.
 * Use `F1 → Open View → Extensions` to open the `Extensions` panel, then click `...` on the view (`Views and More Actions` tooltip) to check that `Install from VSIX` action is absent in the list of actions.
 * Go to the Explorer, find a file with the `vsix` extension (redhat.vscode-yaml-1.17.0.vsix, for example), open menu for that file. `Install from VSIX` action should be absent in the menu.
+
+. Verify that keybindings defined in the ConfigMap are applied:
+* Use `F1 → Preferences: Open Keyboard Shortcuts` and search for the command defined in the ConfigMap (for example, `workbench.action.terminal.new`) => the keybinding from the ConfigMap is listed for the command.
+* Press the key combination defined in the ConfigMap (for example, `Ctrl + Shift + T`) and check that the expected command runs.
+* Use `F1 → Preferences: Open Keyboard Shortcuts (JSON)` and check that the entries from the ConfigMap are present at the top of the file and marked with `"_source": "configmap"`.
