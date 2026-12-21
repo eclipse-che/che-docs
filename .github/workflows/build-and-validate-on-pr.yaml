@@ -24,11 +24,12 @@ jobs:
         with:
           fetch-depth: 0 # Necessary for git diff in vale step
 
-      # Cache for Antora UI and Htmltest.
+      # Cache for Antora UI and lychee.
       # See: https://docs.github.com/en/actions/guides/caching-dependencies-to-speed-up-workflows
-      # Htmltest accepts 2 weeks old cache for the status code of checked external URLs
-      # See: https://github.com/wjdp/htmltest
-      # Refresh the cache every week to avoid a stale cache for htmltest
+      # Lychee accepts 1 week old cache for the status code of checked external URLs,
+      # matching the weekly refresh of the cache key below
+      # See: https://github.com/lycheeverse/lychee
+      # Refresh the cache every week to avoid a stale cache for lychee
       # See: https://github.com/actions/cache
       # See: http://man7.org/linux/man-pages/man1/date.1.html
       - name: Get Date
@@ -41,7 +42,7 @@ jobs:
         env:
           cache-name: cache
         with:
-          path: .cache
+          path: .lycheecache
           key: ${{ steps.get-date.outputs.YEAR_WEEK }}
 
       - name: Build using antora # and fail on error
@@ -62,9 +63,21 @@ jobs:
             PR_NUMBER
             PR_SHA
 
-      - name: Validate links using htmltest
+      - name: Validate internal links using lychee
         id: validate-links
-        run: htmltest
+        run: lychee --config .lychee.toml --offline --include-fragments 'build/site/**/*.html'
+
+      - name: Check external links using lychee (advisory)
+        # Broken external links do not fail the build (htmltest parity: IgnoreExternalBrokenLinks).
+        # Only the "broken links found" exit code (2) is softened; any other failure
+        # (config error, invocation error) still fails the build.
+        run: |
+          lychee --config .lychee.toml 'build/site/**/*.html' && advisory_status=0 || advisory_status=$?
+          if [ "$advisory_status" -eq 2 ]; then
+            echo "WARNING: broken external links found (advisory, see report above)"
+          elif [ "$advisory_status" -ne 0 ]; then
+            exit "$advisory_status"
+          fi
 
       - name: Report unused content
         run: tools/detect-unused-content.sh

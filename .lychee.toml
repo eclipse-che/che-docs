@@ -1,0 +1,58 @@
+#
+# Copyright (c) 2026 Red Hat, Inc.
+# This program and the accompanying materials are made
+# available under the terms of the Eclipse Public License 2.0
+# which is available at https://www.eclipse.org/legal/epl-2.0/
+#
+# SPDX-License-Identifier: EPL-2.0
+#
+
+# Configuration file for lychee (link checker, replaces .htmltest.yml)
+# See: https://lychee.cli.rs/usage/config/
+
+# Persistent cache for external link status codes.
+# Max age matches the weekly CI cache refresh (GitHub Actions cache key is YEAR_WEEK),
+# so restored entries are still usable instead of always stale.
+cache = true
+max_cache_age = "1w"
+
+# Timeout per external request in seconds (htmltest used ExternalTimeout: 60)
+timeout = 60
+
+no_progress = true
+
+# Resolve directory links (dir and dir#anchor) to dir/index.html,
+# matching how the published site is served by a web server
+index_files = ["index.html"]
+
+# 404.html uses root-relative links under the published site prefix (/che/docs/),
+# which cannot be resolved against a local directory (same false positives htmltest's
+# DirectoryPath comment worked around)
+exclude_path = ["build/site/404.html"]
+
+# URLs that lychee cannot check reliably and therefore skips.
+# Every entry below was verified empirically (2026-12) to fall into one of:
+# - Hosts that reject automated clients with 403 (bot-blocking or TLS-fingerprint
+#   filtering, where no header or User-Agent configuration helps)
+# - Hosts that rate-limit (429) under the volume of a full-site check
+# - Unreachable by design (example/nonexistent placeholder hosts used in instructions)
+# If a host starts responding reliably, remove its pattern — do not add new
+# entries here without a recorded failure.
+exclude = [
+    # Bot-blocked: 403 to any automated client
+    "https://developers\\.redhat\\.com/.*",
+    "https://access\\.redhat\\.com/.*",
+    "https://stackoverflow\\.com/questions/tagged/eclipse-che",
+    # TLS-fingerprint filtering (Akamai): 403 even with browser-like headers
+    "https://docs\\.openshift\\.com/.*",
+    "https://docs\\.redhat\\.com/.*",
+    "https://ecd-tools\\.slack\\.com",
+    # Rate-limited (429) even at low request volume
+    "https://www\\.gnu\\.org/.*",
+    # Rate-limited (429) under full-site volume on github.com
+    "https://github\\.com/eclipse-che/che-docs/edit/main/",
+    "https://docs\\.github\\.com/en/.*",
+    # Placeholder hosts used as examples in instructions — unreachable by design
+    "https://git\\.example\\.com:8443",
+    "https://example\\.com/",
+]
