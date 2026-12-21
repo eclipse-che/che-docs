@@ -1,13 +1,14 @@
 :_content-type: PROCEDURE
-:description: You can enable a Maven artifact repository in Maven workspaces that run in a restricted environment.
+:description: Set up Maven so that Java workspaces can resolve dependencies from your internal Nexus or Artifactory server.
 :keywords: maven, artifact-repository, artifact-repositories
-:navtitle: Enable Maven artifact repositories
+:navtitle: Set up Maven to use your internal registry
 :page-aliases: using-maven-artifact-repositories.adoc
 
 [id="enabling-maven-artifact-repositories"]
-= Enable Maven artifact repositories
+= Set up Maven to use your internal registry
 
-You can enable a Maven artifact repository in Maven workspaces that run in a restricted environment.
+[role="_abstract"]
+Set up Maven so that Java workspaces can resolve dependencies from your internal Nexus or Artifactory server.
 
 .Prerequisites
 
@@ -16,7 +17,7 @@ You can enable a Maven artifact repository in Maven workspaces that run in a res
 
 .Procedure
 
-. In the `__<username>__-{prod-id-short}` namespace, apply the Secret for the TLS certificate:
+. Create a Secret to store the TLS certificate:
 +
 [source,yaml,subs="+quotes,+attributes,+macros"]
 ----
@@ -32,11 +33,21 @@ metadata:
     controller.devfile.io/watch-secret: 'true'
 data:
   tls.cer: >-
-    __<Base64_encoded_content_of_public_cert>__ <1>
+    __<Base64_encoded_content_of_public_cert>__
 ----
-<1> Base64 encoding with disabled line wrapping.
++
+where:
++
+`__<Base64_encoded_content_of_public_cert>__`:: The Base64-encoded content of your Maven artifact repository's public TLS certificate, with line wrapping disabled.
 
-. In the `__<username>__-{prod-id-short}` namespace, apply the ConfigMap to create the `settings.xml` file:
+. Apply the Secret to the `__<username>__-{prod-id-short}` namespace:
++
+[source,bash,subs="+quotes,+attributes"]
+----
+$ {orch-cli} apply -f tls-cer.yaml -n __<username>__-{prod-id-short}
+----
+
+. Create a ConfigMap for the `settings.xml` file:
 +
 [source,yaml,subs="+quotes"]
 ----
@@ -84,13 +95,17 @@ data:
       <activeProfiles/>
     </settings>
 ----
-
-. Optional: When using JBoss EAP-based devfiles, apply a second `settings-xml` ConfigMap in the `__<username>__-{prod-id-short}` namespace, and with the same content, a different name, and the `/home/jboss/.m2` mount path.
-
-. In the `__<username>__-{prod-id-short}` namespace, apply the ConfigMap for the TrustStore initialization script:
-
 +
-.Java 8
+where:
++
+`__<maven_artifact_repository_route>__`:: The hostname and path of your internal Maven artifact repository.
+
+. Optional: When using JBoss EAP-based devfiles, create a second `settings-xml` ConfigMap with a different name and the `/home/jboss/.m2` mount path. Use the same content as step 3.
+
+. Create a ConfigMap for the TrustStore initialization script that matches your Java version:
++
+For Java 8:
++
 [source,yaml,subs="+quotes,+attributes,+macros"]
 ----
 kind: ConfigMap
@@ -100,18 +115,19 @@ metadata:
   annotations:
     controller.devfile.io/mount-as: subpath
     controller.devfile.io/mount-path: /home/user/
+    controller.devfile.io/mount-access-mode: '0755'
   labels:
     controller.devfile.io/mount-to-devworkspace: 'true'
     controller.devfile.io/watch-configmap: 'true'
 data:
-  init-java8-truststore.sh: |
+  init-truststore.sh: |
     #!/usr/bin/env bash
 
     keytool -importcert -noprompt -file /home/user/certs/tls.cer -trustcacerts -keystore ~/.java/current/jre/lib/security/cacerts -storepass changeit
 ----
-
 +
-.Java 11
+For Java 11:
++
 [source,yaml,subs="+quotes,+attributes,+macros"]
 ----
 kind: ConfigMap
@@ -121,17 +137,53 @@ metadata:
   annotations:
     controller.devfile.io/mount-as: subpath
     controller.devfile.io/mount-path: /home/user/
+    controller.devfile.io/mount-access-mode: '0755'
   labels:
     controller.devfile.io/mount-to-devworkspace: 'true'
     controller.devfile.io/watch-configmap: 'true'
 data:
-  init-java11-truststore.sh: |
+  init-truststore.sh: |
     #!/usr/bin/env bash
 
     keytool -importcert -noprompt -file /home/user/certs/tls.cer -cacerts -storepass changeit
 ----
+
+. Apply the Secret, `settings.xml` ConfigMap, and TrustStore ConfigMap to the `__<username>__-{prod-id-short}` namespace:
++
+[source,bash,subs="+quotes,+attributes"]
+----
+$ {orch-cli} apply -f tls-cer.yaml -n __<username>__-{prod-id-short}
+$ {orch-cli} apply -f settings-xml.yaml -n __<username>__-{prod-id-short}
+$ {orch-cli} apply -f init-truststore.yaml -n __<username>__-{prod-id-short}
+----
+
 . Start a Maven workspace.
 
 . Open a new terminal in the `tools` container.
 
 . Run `~/init-truststore.sh`.
+
+.Verification
+
+. In the workspace terminal, verify the Maven mirror configuration:
++
+[source,bash]
+----
+$ mvn help:effective-settings
+----
++
+The output includes the mirror URLs from your `settings.xml` ConfigMap.
+
+. Build a Maven project to verify artifact resolution from the mirror:
++
+[source,bash]
+----
+$ mvn package
+----
+
+[role="_additional-resources"]
+.Additional resources
+
+* xref:enabling-gradle-artifact-repositories.adoc[]
+* xref:enabling-npm-artifact-repositories.adoc[]
+* xref:enabling-python-artifact-repositories.adoc[]
