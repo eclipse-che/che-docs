@@ -56,7 +56,15 @@ metadata:
     controller.devfile.io/read-only: 'true'
 ----
 
-If the ConfigMap is added to the user's {orch-namespace}, also add the `controller.devfile.io/mount-to-devworkspace: 'true'` and `controller.devfile.io/watch-configmap: 'true'` labels, so that the ConfigMap is mounted into the workspace.
+If the ConfigMap is added to the user's {orch-namespace}, also add the following labels, so that the ConfigMap is mounted into the workspace:
+
+[source,yaml]
+----
+metadata:
+  labels:
+    controller.devfile.io/mount-to-devworkspace: 'true'
+    controller.devfile.io/watch-configmap: 'true'
+----
 
 If `keybindings.json` is present in the ConfigMap but is not mounted into the workspace, the keybindings are not applied, and the workspace container log shows a warning naming the required annotations.
 ====
