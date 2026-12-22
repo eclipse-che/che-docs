@@ -37,7 +37,7 @@ The *policy.json* section allows to control over Code - OSS extension installati
 The *keybindings.json* section contains default keyboard shortcuts for the Code - OSS editor, in the format of the editor's *keybindings.json* file: an entry binds a `key` combination to a `command` ID, and an entry whose `command` starts with `-` removes a default keybinding. +
 A removal entry can omit `key` to remove all default keybindings of the command. See link:https://code.visualstudio.com/docs/getstarted/keybindings[Keybindings in Visual Studio Code] for the syntax. +
 On every workspace start, the entries from the ConfigMap are merged into the user's keybindings file as default keybindings. The injected entries are marked with `"_source": "configmap"` and are replaced with the current ConfigMap content on each start, while the user's own keybindings, comments, and formatting are preserved. +
-The user's own keybindings, existing or added later, take precedence over the ConfigMap ones: a keybinding the user adds for the same key overrides the injected one, while a keybinding for the same command on another key gives the command an additional shortcut. +
+The user's own keybindings, existing or added later, take precedence over the ConfigMap ones: a keybinding the user adds for the same key overrides the injected one in contexts where its `when` condition is true, while a keybinding for the same command on another key gives the command an additional shortcut. +
 Editing or removing the injected entry itself has no lasting effect, because the entry is restored from the ConfigMap on the next start. +
 If the section is removed from the ConfigMap, the injected entries are removed on the next start.
 
