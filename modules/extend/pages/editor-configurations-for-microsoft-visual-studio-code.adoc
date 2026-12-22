@@ -34,9 +34,9 @@ The `extensions.install-from-vsix-enabled` property disables only the UI action.
 
 The *policy.json* section allows to control over Code - OSS extension installation using the AllowedExtensions policy, as well as the ability to fully block extension installation. See xref:manage-extension-installation.adoc[].
 
-The *keybindings.json* section contains default keyboard shortcuts for the Code - OSS editor, in the format of the editor's *keybindings.json* file: an entry binds a `key` combination to a `command` ID, and an entry whose `command` starts with `-` removes a default keybinding. +
+The *keybindings.json* section contains keyboard shortcuts for the Code - OSS editor, in the format of the editor's *keybindings.json* file: an entry binds a `key` combination to a `command` ID, and an entry whose `command` starts with `-` removes a default keybinding. +
 See link:https://code.visualstudio.com/docs/getstarted/keybindings[Keybindings in Visual Studio Code] for the syntax. +
-On every workspace start, the entries from the ConfigMap are merged into the user's keybindings file as default keybindings. The injected entries are marked with `"_source": "configmap"` and are replaced with the current ConfigMap content on each start, while the user's own keybindings, comments, and formatting are preserved. +
+On every workspace start, the entries from the ConfigMap are merged into the user's keybindings file. The injected entries are marked with `"_source": "configmap"` and are replaced with the current ConfigMap content on each start, while the user's own keybindings, comments, and formatting are preserved. +
 The user's own keybindings, existing or added later, take precedence over the ConfigMap ones: a keybinding the user adds for the same key overrides the injected one in contexts where its `when` condition is true, while a keybinding for the same command on another key gives the command an additional shortcut. +
 Editing or removing the injected entry itself has no lasting effect, because the entry is restored from the ConfigMap on the next start. +
 If the section is removed from the ConfigMap, the injected entries are removed on the next start.
@@ -65,8 +65,6 @@ metadata:
     controller.devfile.io/mount-to-devworkspace: 'true'
     controller.devfile.io/watch-configmap: 'true'
 ----
-
-If `keybindings.json` is present in the ConfigMap but is not mounted into the workspace, the keybindings are not applied, and the workspace container log shows a warning naming the required annotations.
 ====
 
 .Procedure
