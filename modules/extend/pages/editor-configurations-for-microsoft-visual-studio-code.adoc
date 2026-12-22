@@ -35,7 +35,7 @@ The `extensions.install-from-vsix-enabled` property disables only the UI action.
 The *policy.json* section allows to control over Code - OSS extension installation using the AllowedExtensions policy, as well as the ability to fully block extension installation. See xref:manage-extension-installation.adoc[].
 
 The *keybindings.json* section contains default keyboard shortcuts for the Code - OSS editor, in the format of the editor's *keybindings.json* file: an entry binds a `key` combination to a `command` ID, and an entry whose `command` starts with `-` removes a default keybinding. +
-A removal entry can omit `key` to remove all default keybindings of the command. See link:https://code.visualstudio.com/docs/getstarted/keybindings[Keybindings in Visual Studio Code] for the syntax. +
+See link:https://code.visualstudio.com/docs/getstarted/keybindings[Keybindings in Visual Studio Code] for the syntax. +
 On every workspace start, the entries from the ConfigMap are merged into the user's keybindings file as default keybindings. The injected entries are marked with `"_source": "configmap"` and are replaced with the current ConfigMap content on each start, while the user's own keybindings, comments, and formatting are preserved. +
 The user's own keybindings, existing or added later, take precedence over the ConfigMap ones: a keybinding the user adds for the same key overrides the injected one in contexts where its `when` condition is true, while a keybinding for the same command on another key gives the command an additional shortcut. +
 Editing or removing the injected entry itself has no lasting effect, because the entry is restored from the ConfigMap on the next start. +
@@ -130,7 +130,8 @@ data:
         "command": "workbench.action.terminal.new"
       },
       {
-        "command": "-workbench.action.files.newUntitledFile"
+        "key": "ctrl+shift+`",
+        "command": "-workbench.action.terminal.new"
       }
     ]
 ----
@@ -167,4 +168,5 @@ TIP: Consider adding the ConfigMap to the {prod-namespace} namespace. By adding 
 . Verify that keybindings defined in the ConfigMap are applied:
 * Use `F1 → Preferences: Open Keyboard Shortcuts` and search for the command defined in the ConfigMap (for example, `workbench.action.terminal.new`) => the keybinding from the ConfigMap is listed for the command.
 * Press the key combination defined in the ConfigMap (for example, `Ctrl + Alt + U`) and check that the expected command runs.
+* Press the default keybinding that the removal entry removes and check that it no longer opens a new terminal.
 * Use `F1 → Preferences: Open Keyboard Shortcuts (JSON)` and check that the entries from the ConfigMap are present at the top of your *keybindings.json* file and marked with `"_source": "configmap"`, including the removal entry that starts with `-`. Do not use the similar `Preferences: Open Default Keyboard Shortcuts (JSON)` command: it opens the read-only default keybindings, which never contain the ConfigMap entries.
